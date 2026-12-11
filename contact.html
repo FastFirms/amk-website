@@ -442,6 +442,7 @@ document.getElementById('contactForm').addEventListener('submit', function(e) {
   });
   if (!valid) return;
   if (form.dataset.amkSending === '1') return;
+  if (typeof amkIsSpam === 'function' && amkIsSpam(form, new FormData(form))) return;
   form.dataset.amkSending = '1';
   fetch(form.action, {method:'POST', body: new FormData(form), headers:{'Accept':'application/json'}})
     .then(function(r) {

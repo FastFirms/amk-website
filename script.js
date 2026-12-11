@@ -376,7 +376,36 @@ if(document.getElementById("wizBody")){ wizRender(); }
 
 
 /* Reliable lead submission: only confirm once Formspree has accepted the enquiry */
+/* Spam guard: honeypot + minimum fill time + link/foreign-script filter. Spam never reaches Formspree or fires a conversion. */
+window.__amkT0 = window.__amkT0 || Date.now();
+function amkIsSpam(form, body){
+  try{
+    var hp = form ? form.querySelector('input[name="_gotcha"]') : null;
+    if(hp && hp.value){ return true; }
+    if(Date.now() - window.__amkT0 < 4000){ return true; }
+    var txt = '';
+    if(body && typeof body.forEach === 'function' && !(body instanceof Array)){ body.forEach(function(v){ if(typeof v === 'string'){ txt += ' ' + v; } }); }
+    else if(body && typeof body === 'object'){ for(var k in body){ if(typeof body[k] === 'string'){ txt += ' ' + body[k]; } } }
+    if(/https?:\/\/|www\.|\[url|<a\s/i.test(txt)){ return true; }
+    if((txt.match(/[\u0400-\u04FF\u4E00-\u9FFF]/g) || []).length > 3){ return true; }
+  }catch(e){}
+  return false;
+}
+function amkAddHoneypots(){
+  var forms = document.querySelectorAll('form');
+  for(var i = 0; i < forms.length; i++){
+    if(forms[i].querySelector('input[name="_gotcha"]')){ continue; }
+    var w = document.createElement('div');
+    w.setAttribute('aria-hidden','true');
+    w.style.cssText = 'position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;';
+    w.innerHTML = '<label>Leave this empty<input type="text" name="_gotcha" tabindex="-1" autocomplete="off"></label>';
+    forms[i].appendChild(w);
+  }
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', amkAddHoneypots); } else { amkAddHoneypots(); }
+
 function amkSendLead(form, body, isJson){
+  if(amkIsSpam(form, body)){ return new Promise(function(){}); }
   var btn = form ? form.querySelector('[type="submit"]') : null;
   var label = btn ? btn.textContent : '';
   var err = form ? form.querySelector('.amk-form-error') : null;
